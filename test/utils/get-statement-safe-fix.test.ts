@@ -6,13 +6,13 @@ import { describe, expect, it } from 'vitest'
 import { getStatementSafeFix } from '../../utils/get-statement-safe-fix'
 import { createFakeContext } from '../helpers/create-fake-context'
 
-type ParentedNode = Rule.NodeParentExtension & UnaryExpression
-
 let fakeContext = createFakeContext({
   getTokenBefore: () => null,
 })
 
 describe('getStatementSafeFix', () => {
+  type ParentedNode = Rule.NodeParentExtension & UnaryExpression
+
   it('should return the fix unchanged when the statement range is missing', () => {
     expect.assertions(1)
 

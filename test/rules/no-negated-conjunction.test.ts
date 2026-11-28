@@ -45,8 +45,10 @@ describe('no-negated-conjunction', () => {
       situation: 'a disjunction of a grouped conjunction',
       code: 'if (!((a && b) || c)) {}',
     },
-    // Pinned current behavior that the docs do not describe yet: outside a
-    // Boolean context, a group that already holds a negation is left alone.
+    /**
+     * Pinned current behavior that the docs do not describe yet: outside a
+     * Boolean context, a group that already holds a negation is left alone.
+     */
     { situation: 'a value group holding a negation', code: 'foo(!(a && !b))' },
   ])('should not report $situation', async ({ code }) => {
     await valid(code)

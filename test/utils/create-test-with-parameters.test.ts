@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createTestWithParameters } from '../../utils/create-test-with-parameters'
 
-describe('createTestWithParams', () => {
+describe('createTestWithParameters', () => {
   it('should return true when all predicates return true', () => {
     expect.assertions(1)
 

@@ -23,9 +23,11 @@ describe('no-negated-disjunction', () => {
       situation: 'a conjunction of a grouped disjunction',
       code: 'if (!((a || b) && c)) {}',
     },
-    // Pinned current behavior that the docs do not describe yet: a double
-    // Negation is left alone, and so is a group that already holds a
-    // Negation outside a boolean context.
+    /**
+     * Pinned current behavior that the docs do not describe yet: a double
+     * negation is left alone, and so is a group that already holds a negation
+     * outside a Boolean context.
+     */
     {
       situation: 'a double negation of a disjunction',
       code: 'if (!!(a || b)) {}',
@@ -918,7 +920,9 @@ describe('no-negated-disjunction', () => {
       },
     )
 
-    // Pinned current behavior that the docs do not describe yet.
+    /**
+     * Pinned current behavior that the docs do not describe yet.
+     */
     it('should not report a value whose mixed group already holds a negation', async () => {
       await valid({ code: 'const x = !(!a && b || c)', options })
     })
@@ -973,7 +977,9 @@ describe('no-negated-disjunction', () => {
           },
         ],
         name: 'no-negated-disjunction',
-        // The second rule only applies to the result of the first fix.
+        /**
+         * The second rule only applies to the result of the first fix.
+         */
         recursive: 10,
         rule,
       })
