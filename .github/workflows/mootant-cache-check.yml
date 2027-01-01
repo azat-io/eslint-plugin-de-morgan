@@ -19,17 +19,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # cache: the run under test, the only one that saves the shared cache.
+        # cache: the run under test, through pnpm exec.
         # no-cache: the reference verdicts of the same commit.
-        # incremental: the same restored cache with --incremental.
-        # push-env: control, a pull request run that sees the variables of a push.
-        # clean-env: control with a cache of its own, without variables of CI.
+        # bin: as cache, without pnpm exec, with a cache of its own.
+        # clean-env: as bin, without variables of CI, with a cache of its own.
+        # *incremental: the same restored cache with --incremental, never saved.
         mode: >-
-          ${{ fromJSON(github.event_name == 'push' && '["cache", "no-cache",
-          "clean-env"]' || (github.head_ref == 'mootant-cache-check-source' &&
-          '["cache", "no-cache", "incremental", "push-env",
-          "push-env-incremental", "clean-env"]' || '["cache", "no-cache",
-          "push-env", "clean-env"]')) }}
+          ${{ fromJSON(github.head_ref == 'mootant-cache-check-source' &&
+          '["cache", "no-cache", "bin", "clean-env", "incremental",
+          "clean-env-incremental"]' || '["cache", "no-cache", "bin",
+          "clean-env"]') }}
 
     steps:
       - name: Checkout
@@ -58,10 +57,11 @@ jobs:
         with:
           path: node_modules/.cache/mootant
           key: >-
-            mootant-${{ matrix.mode == 'clean-env' && 'clean' || 'verdicts'
-            }}-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+            mootant-${{ startsWith(matrix.mode, 'clean') && 'clean' ||
+            matrix.mode == 'bin' && 'bin' || 'verdicts' }}-${{ runner.os }}-${{
+            github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            mootant-${{ matrix.mode == 'clean-env' && 'clean' || 'verdicts' }}-${{ runner.os }}-
+            mootant-${{ startsWith(matrix.mode, 'clean') && 'clean' || matrix.mode == 'bin' && 'bin' || 'verdicts' }}-${{ runner.os }}-
 
       - name: Run Mootant
         id: run
@@ -71,32 +71,27 @@ jobs:
           mkdir -p "$out"
           options=()
           environment=(env)
+          command=(pnpm exec)
           case '${{ matrix.mode }}' in
             no-cache) options+=(--no-cache) ;;
-            incremental | push-env-incremental) options+=(--incremental) ;;
+            *incremental) options+=(--incremental) ;;
           esac
           case '${{ matrix.mode }}' in
-            push-env*)
-              branch="$GITHUB_BASE_REF"
-              workflow="$GITHUB_REPOSITORY/.github/workflows/mootant-cache-check.yml"
-              environment+=(
-                GITHUB_EVENT_NAME=push
-                GITHUB_REF="refs/heads/$branch"
-                GITHUB_REF_NAME="$branch"
-                GITHUB_WORKFLOW_REF="$workflow@refs/heads/$branch"
-                GITHUB_HEAD_REF=
-                GITHUB_BASE_REF=
-              )
-              ;;
-            clean-env)
-              environment+=(-i PATH="$PATH" HOME="$HOME" LANG="$LANG" CI=true)
-              ;;
+            bin | clean-env*) command=() ;;
           esac
-          "${environment[@]}" pnpm exec node \
+          case '${{ matrix.mode }}' in
+            clean-env*) environment+=(-i PATH="$PATH" HOME="$HOME" LANG="$LANG" CI=true) ;;
+          esac
+          "${environment[@]}" "${command[@]}" node \
             .github/scripts/mootant-cache-check.mjs inputs "$out/inputs.json"
+          if [[ "${#command[@]}" == 0 ]]; then
+            command=(node_modules/.bin/mootant)
+          else
+            command+=(mootant)
+          fi
           status=0
           start=$(date +%s%N)
-          "${environment[@]}" pnpm exec mootant run index.ts rules utils \
+          "${environment[@]}" "${command[@]}" run index.ts rules utils \
             --json --all --verbose "${options[@]}" \
             > "$out/report.json" 2> "$out/stderr.txt" || status=$?
           end=$(date +%s%N)
@@ -110,7 +105,8 @@ jobs:
 
       - name: Save Mootant Cache
         if: >-
-          !cancelled() && (matrix.mode == 'cache' || matrix.mode == 'clean-env')
+          !cancelled() && contains(fromJSON('["cache", "bin", "clean-env"]'),
+          matrix.mode)
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/mootant

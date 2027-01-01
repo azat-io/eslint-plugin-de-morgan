@@ -40,8 +40,9 @@ let listCache = () =>
  */
 function writeInputs(target) {
   let isPublic = name =>
-    /^(?:CI|GITHUB_|RUNNER_|Image|PATH$|LANG$|LC_)/u.test(name) &&
-    !/TOKEN|SECRET|PASSWORD|KEY/u.test(name)
+    /^(?:CI|HCA_|SGX_|npm_|PNPM_|GITHUB_|RUNNER_|Image|PATH$|LANG$|LC_)/u.test(
+      name,
+    ) && !/TOKEN|SECRET|PASSWORD|KEY/u.test(name)
   let environment = Object.fromEntries(
     Object.entries(process.env)
       .toSorted(([left], [right]) => (left < right ? -1 : 1))
