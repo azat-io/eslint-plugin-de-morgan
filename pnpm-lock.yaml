@@ -3394,7 +3394,7 @@ packages:
     resolution: {integrity: sha512-j5sNQm3VCpQQ7nTqGeOZtoJtV3uKERgCBm9QRhmGRiXiqkf7iRFOkfxdJRZWLkqYY8PNf4cDQF/WfXUYLENrRA==}
 
   mootant@file:mootant-0.7.0.tgz:
-    resolution: {integrity: sha512-ZzoFgYhlA5vWiFa5hx1BykxalIST2ZBwPlKQblJ6iz0G2k6QONt7ECv8pGAT9qmI5v14Q+cKNvsgsnMyYgUyOQ==, tarball: file:mootant-0.7.0.tgz}
+    resolution: {integrity: sha512-gK++SgOjm5OwfJT4AtcH4mk9DvoRKaELtM97Q/HnPT2r/pQR9t9Cam7z7XJS3OXwedUgGFt3EAVOnRAkMZkzqg==, tarball: file:mootant-0.7.0.tgz}
     version: 0.7.0
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
