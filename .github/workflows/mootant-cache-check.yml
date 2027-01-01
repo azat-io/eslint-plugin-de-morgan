@@ -57,11 +57,11 @@ jobs:
         with:
           path: node_modules/.cache/mootant
           key: >-
-            mootant-${{ startsWith(matrix.mode, 'clean') && 'clean' ||
+            mootant-fix-${{ startsWith(matrix.mode, 'clean') && 'clean' ||
             matrix.mode == 'bin' && 'bin' || 'verdicts' }}-${{ runner.os }}-${{
             github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            mootant-${{ startsWith(matrix.mode, 'clean') && 'clean' || matrix.mode == 'bin' && 'bin' || 'verdicts' }}-${{ runner.os }}-
+            mootant-fix-${{ startsWith(matrix.mode, 'clean') && 'clean' || matrix.mode == 'bin' && 'bin' || 'verdicts' }}-${{ runner.os }}-
 
       - name: Run Mootant
         id: run
