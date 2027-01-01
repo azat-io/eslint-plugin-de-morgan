@@ -1,0 +1,134 @@
+name: Mootant Cache Check
+
+on:
+  push:
+    branches:
+      - 'mootant-cache-check'
+  pull_request:
+    branches:
+      - 'mootant-cache-check'
+
+permissions:
+  contents: read
+
+jobs:
+  mootant:
+    name: Mootant (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        # cache: the run under test, the only one that saves the shared cache.
+        # no-cache: the reference verdicts of the same commit.
+        # incremental: the same restored cache with --incremental.
+        # push-env: control, a pull request run that sees the variables of a push.
+        # clean-env: control with a cache of its own, without variables of CI.
+        mode: >-
+          ${{ fromJSON(github.event_name == 'push' && '["cache", "no-cache",
+          "clean-env"]' || (github.head_ref == 'mootant-cache-check-source' &&
+          '["cache", "no-cache", "incremental", "push-env",
+          "push-env-incremental", "clean-env"]' || '["cache", "no-cache",
+          "push-env", "clean-env"]')) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.24.0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          version: 12.31.0
+          run_install: false
+
+      - name: Install Dependencies
+        uses: ./.github/actions/install-dependencies
+
+      - name: Restore Mootant Cache
+        id: restore
+        if: matrix.mode != 'no-cache'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/mootant
+          key: >-
+            mootant-${{ matrix.mode == 'clean-env' && 'clean' || 'verdicts'
+            }}-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            mootant-${{ matrix.mode == 'clean-env' && 'clean' || 'verdicts' }}-${{ runner.os }}-
+
+      - name: Run Mootant
+        id: run
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/mootant"
+          mkdir -p "$out"
+          options=()
+          environment=(env)
+          case '${{ matrix.mode }}' in
+            no-cache) options+=(--no-cache) ;;
+            incremental | push-env-incremental) options+=(--incremental) ;;
+          esac
+          case '${{ matrix.mode }}' in
+            push-env*)
+              branch="$GITHUB_BASE_REF"
+              workflow="$GITHUB_REPOSITORY/.github/workflows/mootant-cache-check.yml"
+              environment+=(
+                GITHUB_EVENT_NAME=push
+                GITHUB_REF="refs/heads/$branch"
+                GITHUB_REF_NAME="$branch"
+                GITHUB_WORKFLOW_REF="$workflow@refs/heads/$branch"
+                GITHUB_HEAD_REF=
+                GITHUB_BASE_REF=
+              )
+              ;;
+            clean-env)
+              environment+=(-i PATH="$PATH" HOME="$HOME" LANG="$LANG" CI=true)
+              ;;
+          esac
+          "${environment[@]}" pnpm exec node \
+            .github/scripts/mootant-cache-check.mjs inputs "$out/inputs.json"
+          status=0
+          start=$(date +%s%N)
+          "${environment[@]}" pnpm exec mootant run index.ts rules utils \
+            --json --all --verbose "${options[@]}" \
+            > "$out/report.json" 2> "$out/stderr.txt" || status=$?
+          end=$(date +%s%N)
+          awk "BEGIN { printf \"%.1f\n\", ($end - $start) / 1e9 }" > "$out/seconds.txt"
+          echo "$status" > "$out/status.txt"
+          if [[ -d node_modules/.cache/mootant ]]; then
+            cp -R node_modules/.cache/mootant "$out/cache"
+          fi
+          tail -n 40 "$out/stderr.txt"
+          exit "$status"
+
+      - name: Save Mootant Cache
+        if: >-
+          !cancelled() && (matrix.mode == 'cache' || matrix.mode == 'clean-env')
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/mootant
+          key: ${{ steps.restore.outputs.cache-primary-key }}
+
+      - name: Write Summary
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          node .github/scripts/mootant-cache-check.mjs summary \
+            "$RUNNER_TEMP/mootant" '${{ matrix.mode }}' \
+            '${{ steps.restore.outputs.cache-matched-key }}'
+
+      - name: Upload Report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mootant-${{ matrix.mode }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mootant
+          if-no-files-found: error
+          retention-days: 90
