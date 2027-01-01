@@ -16,7 +16,7 @@ An ESLint plugin that enforces logical consistency by transforming negated
 boolean expressions according to De Morgan’s laws.
 
 This plugin automatically rewrites negated conjunctions and disjunctions to
-improve code clarity and reduce potential logical errors.
+improve code clarity and reduce potential logical errors in conditions.
 
 ## Why
 
