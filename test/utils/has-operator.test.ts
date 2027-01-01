@@ -122,6 +122,20 @@ describe('hasOperator', () => {
   })
 
   describe('edge Cases', () => {
+    it('should not take a unary operator for a logical one', () => {
+      expect.assertions(1)
+
+      let isNot = hasOperator('!')
+      let node: LogicalExpression = {
+        right: { type: 'Identifier', name: 'b' },
+        left: { type: 'Identifier', name: 'a' },
+        type: 'LogicalExpression',
+        operator: '||',
+      }
+
+      expect(isNot(node)).toBe(false)
+    })
+
     it('should handle comparison between different operator types', () => {
       expect.assertions(1)
 
