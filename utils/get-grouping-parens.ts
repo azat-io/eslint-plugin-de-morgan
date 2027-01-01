@@ -17,15 +17,15 @@ export function getGroupingParens(
   node: Expression,
   sourceCode: SourceCode,
 ): [AST.Token, AST.Token] | null {
-  let parens: [AST.Token, AST.Token] | null = null
+  let outermost: [AST.Token, AST.Token] | null = null
   let opening = sourceCode.getTokenBefore(node)
   let closing = sourceCode.getTokenAfter(node)
 
   while (opening?.value === '(' && closing?.value === ')') {
-    parens = [opening, closing]
+    outermost = [opening, closing]
     opening = sourceCode.getTokenBefore(opening)
     closing = sourceCode.getTokenAfter(closing)
   }
 
-  return parens
+  return outermost
 }
